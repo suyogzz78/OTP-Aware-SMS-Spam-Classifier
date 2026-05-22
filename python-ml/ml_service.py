@@ -22,7 +22,7 @@ def is_valid_otp(message):
 
 
 def classify_promo_trans(message):
-    """Keyword-based promotional vs transactional classification"""
+    
     msg_lower = message.lower()
 
     promotional_keywords = [
@@ -99,7 +99,7 @@ def predict():
     if not message:
         return jsonify({"error": "No message provided"}), 400
 
-    # STAGE 1: OTP
+
     if is_valid_otp(message):
         return jsonify({
             "is_spam": False,
@@ -107,7 +107,7 @@ def predict():
             "prediction": "otp"
         })
 
-    # STAGE 2: Spam
+  
     prob = model.predict_proba([message])[0]
     spam_index = list(model.classes_).index("spam")
     spam_prob = float(prob[spam_index])
@@ -119,7 +119,6 @@ def predict():
             "prediction": "spam"
         })
 
-    # STAGE 3: Promo/Trans
     category, conf = classify_promo_trans(message)
 
     return jsonify({
