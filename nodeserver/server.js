@@ -8,12 +8,12 @@ app.use(express.json());
 
 const PYTHON_URL = "http://localhost:5000/predict";
 
-// Health check
+// Health check endpoint
 app.get("/health", (req, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
 });
 
-// Main endpoint - checks both OTP and spam
+// Main prediction endpoint
 app.post("/api/checkspam", async (req, res) => {
   try {
     const { message } = req.body;
@@ -22,14 +22,12 @@ app.post("/api/checkspam", async (req, res) => {
       return res.status(400).json({ error: "Message is required" });
     }
 
-    console.log(`📝 Checking: ${message.substring(0, 50)}...`);
-
     // Call Python ML service
     const response = await axios.post(PYTHON_URL, { message });
     const result = response.data;
 
-    // If it's an OTP
-    if (result.type === "otp") {
+    // OTP response
+    if (result.prediction === "otp") {
       return res.json({
         success: true,
         category: "otp",
@@ -37,32 +35,88 @@ app.post("/api/checkspam", async (req, res) => {
         is_spam: false,
         message: message,
         action: "verify_otp",
+        confidence: result.confidence
       });
     }
 
-    // Regular spam/ham response
+    // Spam response
+    if (result.prediction === "spam") {
+      return res.json({
+        success: true,
+        category: "spam",
+        is_otp: false,
+        is_spam: true,
+        message: message,
+        action: "block",
+        confidence: result.confidence
+      });
+    }
+
+    // Ham response (promotional, transactional, or ham)
     return res.json({
       success: true,
       category: result.prediction,
-      is_spam: result.is_spam,
+      is_otp: false,
+      is_spam: false,
       confidence: result.confidence,
-      action: result.is_spam ? "block" : "allow",
+      message: message,
+      action: "allow",
+      notify_user: result.prediction === "transactional",
+      is_promotional: result.prediction === "promotional",
+      is_transactional: result.prediction === "transactional",
+      is_ham: result.prediction === "ham"
     });
+
   } catch (error) {
-   
     res.status(500).json({
       success: false,
       error: "Failed to check message",
-      details: error.message,
+      details: error.message
     });
   }
 });
 
-// Batch check multiple messages
+// Batch endpoint
+app.post("/api/batch-check", async (req, res) => {
+  try {
+    const { messages } = req.body;
+    
+    if (!messages || !Array.isArray(messages)) {
+      return res.status(400).json({ error: "Messages array is required" });
+    }
 
+    const results = [];
+    for (const message of messages) {
+      try {
+        const response = await axios.post(PYTHON_URL, { message });
+        results.push({
+          message: message.substring(0, 100),
+          category: response.data.prediction,
+          confidence: response.data.confidence
+        });
+      } catch (err) {
+        results.push({
+          message: message.substring(0, 100),
+          error: err.message
+        });
+      }
+    }
+    
+    res.json({ success: true, total: results.length, results });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
 
+// Start server
 const PORT = 3000;
-app.listen(PORT, () => {
-  console.log(`\n Node.js server running on port ${PORT}`);
+const server = app.listen(PORT, () => {
+  console.log(`✅ Node.js server running on port ${PORT}`);
+});
 
+// Handle shutdown gracefully
+process.on('SIGINT', () => {
+  server.close(() => {
+    process.exit(0);
+  });
 });
