@@ -6,7 +6,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-const PYTHON_URL = process.env.PYTHON_URL|| "http://localhost:5000/predict";
+const PYTHON_URL = process.env.PYTHON_URL || "http://localhost:5000";
 
 app.get("/health", (req, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
@@ -20,11 +20,9 @@ app.post("/api/checkspam", async (req, res) => {
       return res.status(400).json({ error: "Your input message is required" });
     }
 
-    //after getting the messages we need to send the message to the python
-    const response = await axios.post(PYTHON_URL, { message });
+    const response = await axios.post(`${PYTHON_URL}/predict`, { message });
     const result = response.data;
 
-    //for otp prediction if the python detects it is otp then return this json
     if (result.prediction === "otp") {
       return res.json({
         success: true,
@@ -33,11 +31,9 @@ app.post("/api/checkspam", async (req, res) => {
         is_spam: false,
         message: message,
         action: "verify_otp",
-        confidence: result.confidence, //here the confidence value willbe 1 if its otp as se are following a certain template
+        confidence: result.confidence,
       });
     }
-
-    // for spam prediction if the confidence is graeter than 0.5 then we will predic the spam and categorize it to spam
 
     if (result.prediction === "spam") {
       return res.json({
@@ -51,7 +47,6 @@ app.post("/api/checkspam", async (req, res) => {
       });
     }
 
-    // Ham response (promotional, transactional, or ham)
     return res.json({
       success: true,
       category: result.prediction,
@@ -90,8 +85,8 @@ app.post("/api/batchpredict", async (req, res) => {
       });
     }
 
-    const response = await axios.post("http://localhost:5000/batch_predict", {
-      messages: messages, // ← Pass the array
+    const response = await axios.post(`${PYTHON_URL}/batch_predict`, {
+      messages: messages,
     });
 
     return res.json(response.data);
@@ -100,13 +95,12 @@ app.post("/api/batchpredict", async (req, res) => {
   }
 });
 
-// Start server
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 const server = app.listen(PORT, () => {
   console.log(`✅ Node.js server running on port ${PORT}`);
+  console.log(`📡 Python service URL: ${PYTHON_URL}`);
 });
 
-// Handle shutdown gracefully
 process.on("SIGINT", () => {
   server.close(() => {
     process.exit(0);
