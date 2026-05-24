@@ -1,7 +1,5 @@
 FROM python:3.11-slim
 
-
-
 WORKDIR /app
 
 # Copy from python-ml directory (since build context is root)
