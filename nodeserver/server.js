@@ -8,7 +8,7 @@ app.use(express.json());
 
 const PYTHON_URL = process.env.PYTHON_URL|| "http://localhost:5000/predict";
 
-app.get("/health", (re1q, res) => {
+app.get("/health", (req, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
 });
 
