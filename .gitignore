@@ -1,1 +1,25 @@
-node_modules/
+# Virtual environment
+phising/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+spam.csv
+messagecsv.csv
+promovstransac.csv
+
+# Node
+nodeserver/node_modules/
+npm-debug.log
+nodeserver/.env
+
+# IDE
+.vscode/
+.idea/
+*.ipynb
+
+# Logs
+logs/
+*.log
