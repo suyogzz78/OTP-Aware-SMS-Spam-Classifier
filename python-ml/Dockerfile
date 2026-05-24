@@ -2,16 +2,15 @@ FROM python:3.10-slim
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends gcc && rm -rf /var/lib/apt/lists/*
-
-COPY requirements.txt .
+# Copy from python-ml directory (since build context is root)
+COPY python-ml/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 RUN python -c "import nltk; nltk.download('punkt'); nltk.download('stopwords')"
 
-COPY ml_service.py .
-COPY vectorizer.pkl .
-COPY model.pkl .
+COPY python-ml/ml_service.py .
+COPY python-ml/vectorizer.pkl .
+COPY python-ml/model.pkl .
 
 EXPOSE 5000
 
