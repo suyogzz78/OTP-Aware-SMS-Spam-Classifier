@@ -1,21 +1,17 @@
-FROM tiangolo/uvicorn-gunicorn-fastapi:python3.9
+FROM python:3.9-slim
 
 WORKDIR /app
 
-# Copy requirements and install
 COPY python-ml/requirements.txt .
+RUN pip install --no-cache-dir numpy==1.21.6
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Download NLTK data
 RUN python -c "import nltk; nltk.download('punkt'); nltk.download('stopwords')"
 
-# Copy your application code and models
 COPY python-ml/ml_service.py .
 COPY python-ml/vectorizer.pkl .
 COPY python-ml/model.pkl .
 
-# Expose the port used by uvicorn
-EXPOSE 8000
+EXPOSE 5000
 
-# Run with uvicorn (no numpy conflicts, built for production)
-CMD ["uvicorn", "ml_service:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "ml_service.py"]
