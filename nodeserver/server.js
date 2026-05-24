@@ -6,27 +6,25 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-const PYTHON_URL = "http://localhost:5000/predict";
+const PYTHON_URL = process.env.PYTHON_URL|| "http://localhost:5000/predict";
 
-// Health check endpoint
-app.get("/health", (req, res) => {
+app.get("/health", (re1q, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
 });
 
-// Main prediction endpoint
 app.post("/api/checkspam", async (req, res) => {
   try {
     const { message } = req.body;
 
     if (!message) {
-      return res.status(400).json({ error: "Message is required" });
+      return res.status(400).json({ error: "Your input message is required" });
     }
 
-    // Call Python ML service
+    //after getting the messages we need to send the message to the python
     const response = await axios.post(PYTHON_URL, { message });
     const result = response.data;
 
-    // OTP response
+    //for otp prediction if the python detects it is otp then return this json
     if (result.prediction === "otp") {
       return res.json({
         success: true,
@@ -35,11 +33,12 @@ app.post("/api/checkspam", async (req, res) => {
         is_spam: false,
         message: message,
         action: "verify_otp",
-        confidence: result.confidence
+        confidence: result.confidence, //here the confidence value willbe 1 if its otp as se are following a certain template
       });
     }
 
-    // Spam response
+    // for spam prediction if the confidence is graeter than 0.5 then we will predic the spam and categorize it to spam
+
     if (result.prediction === "spam") {
       return res.json({
         success: true,
@@ -48,7 +47,7 @@ app.post("/api/checkspam", async (req, res) => {
         is_spam: true,
         message: message,
         action: "block",
-        confidence: result.confidence
+        confidence: result.confidence,
       });
     }
 
@@ -64,45 +63,38 @@ app.post("/api/checkspam", async (req, res) => {
       notify_user: result.prediction === "transactional",
       is_promotional: result.prediction === "promotional",
       is_transactional: result.prediction === "transactional",
-      is_ham: result.prediction === "ham"
+      is_ham: result.prediction === "ham",
     });
-
   } catch (error) {
     res.status(500).json({
       success: false,
       error: "Failed to check message",
-      details: error.message
+      details: error.message,
     });
   }
 });
 
-// Batch endpoint
-app.post("/api/batch-check", async (req, res) => {
+app.post("/api/batchpredict", async (req, res) => {
   try {
     const { messages } = req.body;
-    
+
     if (!messages || !Array.isArray(messages)) {
-      return res.status(400).json({ error: "Messages array is required" });
+      return res.status(400).json({
+        error: "Request must contain 'messages' array",
+      });
     }
 
-    const results = [];
-    for (const message of messages) {
-      try {
-        const response = await axios.post(PYTHON_URL, { message });
-        results.push({
-          message: message.substring(0, 100),
-          category: response.data.prediction,
-          confidence: response.data.confidence
-        });
-      } catch (err) {
-        results.push({
-          message: message.substring(0, 100),
-          error: err.message
-        });
-      }
+    if (messages.length > 100) {
+      return res.status(400).json({
+        error: "Maximum 100 messages per req",
+      });
     }
-    
-    res.json({ success: true, total: results.length, results });
+
+    const response = await axios.post("http://localhost:5000/batch_predict", {
+      messages: messages, // ← Pass the array
+    });
+
+    return res.json(response.data);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -115,7 +107,7 @@ const server = app.listen(PORT, () => {
 });
 
 // Handle shutdown gracefully
-process.on('SIGINT', () => {
+process.on("SIGINT", () => {
   server.close(() => {
     process.exit(0);
   });
