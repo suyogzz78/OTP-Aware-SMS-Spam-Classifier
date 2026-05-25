@@ -6,7 +6,7 @@ const teamMembers = new Map()
 
 export async function initializeUsers(){
 
-if(teamMember.size > 0 ) return ;
+if(teamMembers.size > 0 ) return ;
 
     const nestyadminpass = await bcrypt.hash("Nestyadmin@4545",10);//here 10 is number of hashing rounds to generate a secure salt
     const nestydevpass = await bcrypt.hash("Nestydev@4545",10)
