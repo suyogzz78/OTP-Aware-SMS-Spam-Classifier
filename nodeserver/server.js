@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
 import axios from "axios";
-import { verifyCredentials } from "./config/db.js";
+import { initializeUsers, verifyCredentials } from "./config/db.js";
 import generateTokens from "./utils/generatetokens.js";
 import authenticateToken from "./middleware/auth.js";
 
@@ -9,39 +9,40 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+await initializeUsers();
+
 const PYTHON_URL = process.env.PYTHON_URL || "http://localhost:5000";
 
 app.get("/health", (req, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
 });
 
-app.post("/api/login",async(req,res)=>{
+app.post("/api/login", async (req, res) => {
+  const { username, password } = req.body;
 
-
-  const {username,password}= req.body;
-
-  const user = await verifyCredentials(username,password);
-  if(!user){
-
+  const user = await verifyCredentials(username, password);
+  if (!user) {
     return res.status(401).json({
-      error:"Invalid credentials ,Try again"
-    })
+      error: "Invalid credentials, Try again"
+    });
   }
 
   const token = generateTokens(user);
   res.json({
-    success:true,token
+    success: true,
+    token
   });
+});
 
-
-})
-app.post("/api/checkspam",authenticateToken, async (req, res) => {
+app.post("/api/checkspam", authenticateToken, async (req, res) => {
   try {
     const { message } = req.body;
 
     if (!message) {
       return res.status(400).json({ error: "Your input message is required" });
     }
+
+    console.log(`Calling Python: ${PYTHON_URL}/predict`); // Debug
 
     const response = await axios.post(`${PYTHON_URL}/predict`, { message });
     const result = response.data;
@@ -84,6 +85,7 @@ app.post("/api/checkspam",authenticateToken, async (req, res) => {
       is_ham: result.prediction === "ham",
     });
   } catch (error) {
+    console.error("Error:", error.message);
     res.status(500).json({
       success: false,
       error: "Failed to check message",
@@ -92,7 +94,7 @@ app.post("/api/checkspam",authenticateToken, async (req, res) => {
   }
 });
 
-app.post("/api/batchpredict",authenticateToken, async (req, res) => {
+app.post("/api/batchpredict", authenticateToken, async (req, res) => {
   try {
     const { messages } = req.body;
 
