@@ -6,7 +6,6 @@ export async function initializeUsers() {
  
 
   if (teamMembers.size === 0) {
-    const nestyadminpass = await bcrypt.hash("Nestyadmin@4545", 10);
     const nestydevpass = await bcrypt.hash("Nestydev@4545", 10);
 
     teamMembers.set("NestSms", {
@@ -34,4 +33,19 @@ export async function verifyCredentials(username, password) {
     username: user.username,
     role: user.role,
   };
+  
+}
+
+const refreshTokens = new Map();
+
+export function storeRefreshToken(token, username) {
+    refreshTokens.set(token, { username, createdAt: new Date() });
+}
+
+export function getRefreshToken(token) {
+    return refreshTokens.get(token);
+}
+
+export function revokeRefreshToken(token) {
+    refreshTokens.delete(token);
 }
