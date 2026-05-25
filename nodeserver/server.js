@@ -1,8 +1,8 @@
 import express from "express";
 import cors from "cors";
 import axios from "axios";
-import { initializeUsers, verifyCredentials } from "./config/db.js";
-import generateTokens from "./utils/generatetokens.js";
+import { getRefreshToken, initializeUsers, storeRefreshToken, verifyCredentials } from "./config/db.js";
+import  { generateAccessTokens, generateRefreshTokens, verifyRefreshToken } from "./utils/generatetokens.js";
 import authenticateToken from "./middleware/auth.js";
 
 const app = express();
@@ -27,12 +27,67 @@ app.post("/api/login", async (req, res) => {
     });
   }
 
-  const token = generateTokens(user);
-  res.json({
-    success: true,
-    token
-  });
+  const accessToken = generateAccessTokens(user);
+  const refreshToken = generateRefreshTokens(user);
+
+  storeRefreshToken(refreshToken,user.username);
+
+    res.json({
+            success: true,
+            accessToken: accessToken,
+            refreshToken: refreshToken,
+            expiresIn: "15m",
+            user: { username: user.username, role: user.role }
+        });
+
+  
 });
+
+app.post("/api/refresh",async(req,res)=>{
+  try{
+
+    const { refreshToken } = req.body;
+
+     if(!refreshToken){
+      return res.status(401).json({
+        error:"Refresh tokens are required"
+      })
+     }
+    
+     const decodedtoken = verifyRefreshToken(refreshToken)
+
+     if(!decodedtoken){
+      return res.status(401).json({
+        error:"Refresh token revoked"
+      })
+     }
+
+     const refreshtoken = getRefreshToken(refreshToken)
+
+     if(!refreshtoken){
+      return res.status(401).json({
+        error:"Refresh token revoked "
+      })
+     }
+
+     const newAccesstoken = generateAccessTokens({
+      id:decodedtoken.id,
+      username:decodedtoken.username,
+      role:decodedtoken.role
+     })
+
+
+     res.json({
+      success:true,
+      accessToken:newAccesstoken,
+      expiresIn:"15m"
+     })
+
+
+  }catch(err){
+      res.status(500).json({error:"Refresh failed"})
+  }
+})
 
 app.post("/api/checkspam", authenticateToken, async (req, res) => {
   try {
@@ -41,8 +96,6 @@ app.post("/api/checkspam", authenticateToken, async (req, res) => {
     if (!message) {
       return res.status(400).json({ error: "Your input message is required" });
     }
-
-    console.log(`Calling Python: ${PYTHON_URL}/predict`); // Debug
 
     const response = await axios.post(`${PYTHON_URL}/predict`, { message });
     const result = response.data;
