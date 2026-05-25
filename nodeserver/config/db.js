@@ -34,7 +34,7 @@ export async function verifyCredentials(username,password){
     const isValid = await bcrypt.compare(password,user.password);
     if(!isValid) return null;
 
-    const {password:password,...userwithoutPassword} = user;
+    const {password:_password,...userwithoutPassword} = user;
     return userwithoutPassword
 
 }
