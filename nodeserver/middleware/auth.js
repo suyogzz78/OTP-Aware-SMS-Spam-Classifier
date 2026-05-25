@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
-
+import { verifyAccessToken } from '../utils/generatetokens.js';
 dotenv.config();
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -15,15 +15,20 @@ export default function authenticateToken(req, res, next) {
             error: "Access token required. Please login first."
         });
     }
+
+    const verify = verifyAccessToken(token);
+
+    if(!verify){
+        return  res.status(401).json({
+            success:false,
+            error:"Invalid access token"
+        })
+    }
+
+    req.user= verify
+
+
+    next();
     
-    jwt.verify(token, JWT_SECRET, (err, user) => {
-        if (err) {
-            return res.status(403).json({
-                success: false,
-                error: "Invalid or expired token"
-            });
-        }
-        req.user = user;  
-        next();
-    });
+    
 }
