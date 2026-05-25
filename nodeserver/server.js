@@ -1,6 +1,9 @@
 import express from "express";
 import cors from "cors";
 import axios from "axios";
+import { verifyCredentials } from "./config/db";
+import generateTokens from "./utils/generatetokens";
+import authenticateToken from "./middleware/auth";
 
 const app = express();
 app.use(cors());
@@ -12,7 +15,27 @@ app.get("/health", (req, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
 });
 
-app.post("/api/checkspam", async (req, res) => {
+app.post("/api/login",async(req,res)=>{
+
+
+  const {username,password}= req.body;
+
+  const user = await verifyCredentials(username,password);
+  if(!user){
+
+    return res.status(401).json({
+      error:"Invalid credentials ,Try again"
+    })
+  }
+
+  const token = generateTokens(user);
+  res.json({
+    success:true,token
+  });
+
+
+})
+app.post("/api/checkspam",authenticateToken, async (req, res) => {
   try {
     const { message } = req.body;
 
@@ -69,7 +92,7 @@ app.post("/api/checkspam", async (req, res) => {
   }
 });
 
-app.post("/api/batchpredict", async (req, res) => {
+app.post("/api/batchpredict",authenticateToken, async (req, res) => {
   try {
     const { messages } = req.body;
 
@@ -97,7 +120,7 @@ app.post("/api/batchpredict", async (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 const server = app.listen(PORT, () => {
-  console.log(`✅ Node.js server running on port ${PORT}`);
+  console.log(` Node.js server running on port ${PORT}`);
   console.log(`📡 Python service URL: ${PYTHON_URL}`);
 });
 
