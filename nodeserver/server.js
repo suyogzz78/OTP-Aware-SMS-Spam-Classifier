@@ -1,9 +1,9 @@
 import express from "express";
 import cors from "cors";
 import axios from "axios";
-import { verifyCredentials } from "./config/db";
-import generateTokens from "./utils/generatetokens";
-import authenticateToken from "./middleware/auth";
+import { verifyCredentials } from "./config/db.js";
+import generateTokens from "./utils/generatetokens.js";
+import authenticateToken from "./middleware/auth.js";
 
 const app = express();
 app.use(cors());
