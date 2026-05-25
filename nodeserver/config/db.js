@@ -1,40 +1,37 @@
 import bcrypt from "bcryptjs";
 
+const teamMembers = new Map();
 
-const teamMembers = new Map()
+export async function initializeUsers() {
+ 
 
+  if (teamMembers.size === 0) {
+    const nestyadminpass = await bcrypt.hash("Nestyadmin@4545", 10);
+    const nestydevpass = await bcrypt.hash("Nestydev@4545", 10);
 
-export async function initializeUsers(){
-
-if(teamMembers.size > 0 ) return ;
-
-    const nestyadminpass = await bcrypt.hash("Nestyadmin@4545",10);//here 10 is number of hashing rounds to generate a secure salt
-    const nestydevpass = await bcrypt.hash("Nestydev@4545",10)
-
-
-    teamMembers.set("Rohan",{
-        id:"1",
-        username:"Rohan",
-        password:nestydevpass,
-        role:"developer"
-    })
-    teamMembers.set("Admin",{
-        id:"2",
-        username:"Admin",
-        password:nestyadminpass,
-        role:"admin"
-    })
-
+    teamMembers.set("NestSms", {
+      id: "1",
+      username: "NestSms",
+      password: nestydevpass,
+      role: "developer",
+    });
+  }
 }
-export async function verifyCredentials(username,password){
 
-    const user = teamMembers.get(username);
-    if(!user) return null;
+export async function verifyCredentials(username, password) {
+  const user = teamMembers.get(username);
+  console.log(`[AUTH] User found:`, user ? "YES" : "NO");
 
-    const isValid = await bcrypt.compare(password,user.password);
-    if(!isValid) return null;
+  if (!user) return null;
 
-    const {password:_password,...userwithoutPassword} = user;
-    return userwithoutPassword
+  const isValid = await bcrypt.compare(password, user.password);
+  console.log(`[AUTH] Password valid: ${isValid}`);
 
+  if (!isValid) return null;
+
+  return {
+    id: user.id,
+    username: user.username,
+    role: user.role,
+  };
 }
