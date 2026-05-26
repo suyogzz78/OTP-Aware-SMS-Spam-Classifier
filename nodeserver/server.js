@@ -97,7 +97,8 @@ app.post("/api/checkspam", authenticateToken, async (req, res) => {
       return res.status(400).json({ error: "Your input message is required" });
     }
 
-    const response = await axios.post(`${PYTHON_URL}/predict`, { message });
+    const token = req.headers['authorization'];
+    const response = await axios.post(`${PYTHON_URL}/predict`, { message },{headers:{'Authorization':token}});
     const result = response.data;
 
     if (result.prediction === "otp") {
@@ -162,10 +163,10 @@ app.post("/api/batchpredict", authenticateToken, async (req, res) => {
         error: "Maximum 100 messages per req",
       });
     }
-
+    const token = req.headers['authorization'];
     const response = await axios.post(`${PYTHON_URL}/batch_predict`, {
       messages: messages,
-    });
+    },{headers:{'Authorization':token}});
 
     return res.json(response.data);
   } catch (error) {
