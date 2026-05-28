@@ -24,51 +24,71 @@ logger = logging.getLogger(__name__)
 
 ACCESS_SECRET = os.environ.get("ACCESS_SECRET")
 
+
 def verify_token(token):
     if not ACCESS_SECRET:
         logger.error("ACCESS_SECRET not set!")
         return None
     try:
-        payload = jwt.decode(token, ACCESS_SECRET, algorithms=['HS256'])
+        payload = jwt.decode(token, ACCESS_SECRET, algorithms=["HS256"])
         return payload
     except jwt.ExpiredSignatureError:
         return None
     except jwt.InvalidTokenError:
         return None
 
+
 def require_auth(f):
     @wraps(f)
     def decorated(*args, **kwargs):
-        auth_header = request.headers.get('Authorization')
-        
+        auth_header = request.headers.get("Authorization")
+
         if not auth_header:
-            return jsonify({
-                "success": False,
-                "error": "Access token required. Please login first."
-            }), 401
-        
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error": "Access token required. Please login first.",
+                    }
+                ),
+                401,
+            )
+
         parts = auth_header.split()
-        if len(parts) != 2 or parts[0].lower() != 'bearer':
-            return jsonify({
-                "success": False,
-                "error": "Invalid authorization header format. Use: Bearer <token>"
-            }), 401
-        
+        if len(parts) != 2 or parts[0].lower() != "bearer":
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error": "Invalid authorization header format. Use: Bearer <token>",
+                    }
+                ),
+                401,
+            )
+
         token = parts[1]
         user = verify_token(token)
-        
+
         if not user:
-            return jsonify({
-                "success": False,
-                "error": "Invalid or expired token. Please refresh or login again."
-            }), 401
-        
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error": "Invalid or expired token. Please refresh or login again.",
+                    }
+                ),
+                401,
+            )
+
         request.user = user
         return f(*args, **kwargs)
+
     return decorated
+
 
 ps = PorterStemmer()
 STOP_WORDS = set(stopwords.words("english"))
+
 
 def TransformText(text):
     text = text.lower()
@@ -82,61 +102,250 @@ def TransformText(text):
     stemmed_words = [ps.stem(i) for i in filtered_words]
     return " ".join(stemmed_words)
 
+
 vectorizer = joblib.load("vectorizer.pkl")
 model = joblib.load("model.pkl")
 
-OTP_PATTERN = re.compile(
-    r"[^:]*:\s*[Yy]our\s+OTP\s+is\s+\d{4,8}\.\s*[Vv]alid\s+for\s+\d+\s+minutes?\s*\.\s*[Dd]o\s+not\s+share\s+this\s+code",
-    re.IGNORECASE,
-)
+OTP_PATTERNS = [
+    re.compile(
+        r"[^:]*:\s*[Yy]our\s+OTP\s+is\s+\d{4,8}\.\s*[Vv]alid\s+for\s+\d+\s+minutes?\s*\.\s*[Dd]o\s+not\s+share\s+this\s+code",
+        re.IGNORECASE,
+    ),
+    
+     re.compile(r'[^:]*:\s*[Ee]nter\s+\d{4,8}\s+to\s+proceed\s+with\s+[^.]*\.\s*OTP\s+valid\s+for\s+\d+\s+minutes?', re.IGNORECASE),
+    
+    # Template 3
+    re.compile(r'[^:]*:\s*[Yy]our\s+secure\s+code\s+for\s+[^.]*\s+is\s+\d{4,8}\.\s*[Pp]lease\s+use\s+it\s+within\s+\d+\s+minutes?', re.IGNORECASE),
+    
+    # Template 4
+    re.compile(r'[^:]*:\s*[Uu]se\s+verification\s+code\s+\d{4,8}\s+for\s+[^.]*\.\s*[Dd]o\s+not\s+share\s+this\s+code\s+with\s+anyone', re.IGNORECASE),
+    
+    # Template 5
+    re.compile(r'[^:]*:\s*[Aa]uthentication\s+code\s+\d{4,8}\s+generated\s+for\s+[^.]*\.\s*[Ee]xpires\s+in\s+\d+\s+minutes?', re.IGNORECASE),
+    
+    # Template 6
+    re.compile(r'[^:]*:\s*[Cc]onfirm\s+[^.]*\s+using\s+OTP\s+\d{4,8}\.\s*[Tt]his\s+code\s+remains\s+valid\s+for\s+\d+\s+minutes?', re.IGNORECASE),
+    
+    # Template 7
+    re.compile(r'[^:]*:\s*[Yy]our\s+one-time\s+password\s+for\s+[^.]*\s+is\s+\d{4,8}\.\s*[Kk]eep\s+this\s+code\s+confidential', re.IGNORECASE),
+    
+    # Template 8
+    re.compile(r'[^:]*:\s*[Uu]se\s+OTP\s+\d{4,8}\s+to\s+verify\s+[^.]*\.\s*[Vv]alid\s+for\s+\d+\s+minutes?\s+only', re.IGNORECASE),
+    
+    # Template 9
+    re.compile(r'[^:]*:\s*[Ss]ecurity\s+code\s+\d{4,8}\s+issued\s+for\s+[^.]*\.\s*[Pp]lease\s+do\s+not\s+share\s+this\s+OTP', re.IGNORECASE),
+    
+    # Template 10
+    re.compile(r'[^:]*:\s*[Yy]our\s+OTP\s+for\s+[^.]*\s+is\s+\d{4,8}\.\s*[Ii]f\s+you\s+did\s+not\s+request\s+this,\s+please\s+ignore\s+this\s+message', re.IGNORECASE),
+]
+
 
 def is_otp(message):
-    return bool(OTP_PATTERN.search(message))
+    for pattern in OTP_PATTERNS:
+        if pattern.search(message):
+            return True
+    return False
 
 PROMO_KEYWORDS = {
-    "sale", "discount", "offer", "deal", "promo", "promotion", "buy now",
-    "limited time", "hurry", "flash sale", "clearance", "exclusive",
-    "special", "free", "coupon", "voucher", "save", "savings", "cheapest",
-    "best price", "lowest price", "bargain", "bonus", "reward", "gift",
-    "giveaway", "win", "prize", "contest", "lucky draw", "jackpot",
-    "instant", "today only", "ending soon", "last chance", "final chance",
-    "don't miss", "new arrival", "launch", "now available", "premium",
-    "luxury", "hot deal", "trending", "featured", "recommended",
-    "special offer", "seasonal sale", "festive offer", "mega sale",
-    "super sale", "bundle", "combo", "buy one get one", "cashback",
-    "free shipping", "zero cost", "affordable", "value for money",
-    "deal of the day", "act now", "order today", "sign up", "register now",
-    "join now", "subscribe", "upgrade", "refer and earn", "extra off",
-    "flat off", "percentage off", "10% off", "20% off", "30% off",
-    "instant discount", "exclusive offer", "member only", "vip",
-    "limited stock", "while stocks last", "price drop", "markdown",
-    "rebate", "trial", "sample", "claim now", "unlock", "special pricing",
-    "weekend sale", "summer sale", "winter sale",
+    "sale",
+    "discount",
+    "offer",
+    "deal",
+    "promo",
+    "promotion",
+    "buy now",
+    "limited time",
+    "hurry",
+    "flash sale",
+    "clearance",
+    "exclusive",
+    "special",
+    "free",
+    "coupon",
+    "voucher",
+    "save",
+    "savings",
+    "cheapest",
+    "best price",
+    "lowest price",
+    "bargain",
+    "bonus",
+    "reward",
+    "gift",
+    "giveaway",
+    "win",
+    "prize",
+    "contest",
+    "lucky draw",
+    "jackpot",
+    "instant",
+    "today only",
+    "ending soon",
+    "last chance",
+    "final chance",
+    "don't miss",
+    "new arrival",
+    "launch",
+    "now available",
+    "premium",
+    "luxury",
+    "hot deal",
+    "trending",
+    "featured",
+    "recommended",
+    "special offer",
+    "seasonal sale",
+    "festive offer",
+    "mega sale",
+    "super sale",
+    "bundle",
+    "combo",
+    "buy one get one",
+    "cashback",
+    "free shipping",
+    "zero cost",
+    "affordable",
+    "value for money",
+    "deal of the day",
+    "act now",
+    "order today",
+    "sign up",
+    "register now",
+    "join now",
+    "subscribe",
+    "upgrade",
+    "refer and earn",
+    "extra off",
+    "flat off",
+    "percentage off",
+    "10% off",
+    "20% off",
+    "30% off",
+    "instant discount",
+    "exclusive offer",
+    "member only",
+    "vip",
+    "limited stock",
+    "while stocks last",
+    "price drop",
+    "markdown",
+    "rebate",
+    "trial",
+    "sample",
+    "claim now",
+    "unlock",
+    "special pricing",
+    "weekend sale",
+    "summer sale",
+    "winter sale",
 }
 
 TRANS_KEYWORDS = {
-    "otp", "verification", "verify", "code", "password", "login", "sign in",
-    "security", "alert", "notice", "update", "confirmation", "confirmed",
-    "successful", "success", "failed", "pending", "processed", "received",
-    "sent", "delivered", "shipped", "dispatched", "out for delivery",
-    "order placed", "order confirmed", "order number", "invoice", "receipt",
-    "bill", "payment", "paid", "charged", "debited", "credited", "refund",
-    "transfer", "deposit", "withdrawal", "account", "balance", "statement",
-    "bank", "transaction", "reference", "tracking", "tracking number",
-    "courier", "delivery", "pickup", "appointment", "reminder", "schedule",
-    "booking", "reservation", "ticket", "pass", "subscription active",
-    "subscription renewed", "renewal", "expiry", "expired", "due",
-    "overdue", "installment", "emi", "loan", "policy", "claim", "support ticket",
-    "service request", "maintenance", "scheduled maintenance", "system update",
-    "account update", "profile update", "change password", "reset password",
-    "two-factor", "authentication", "secure", "authorized", "unauthorized",
-    "login attempt", "verification link", "confirm email", "activate account",
-    "activation", "approved", "rejected", "processed successfully",
-    "transaction completed", "purchase confirmation", "booking confirmation",
-    "refund processed", "payment successful", "payment failed",
-    "delivery successful", "pickup ready", "service activated",
-    "service suspended", "invoice due", "balance low",
+    "otp",
+    "verification",
+    "verify",
+    "code",
+    "password",
+    "login",
+    "sign in",
+    "security",
+    "alert",
+    "notice",
+    "update",
+    "confirmation",
+    "confirmed",
+    "successful",
+    "success",
+    "failed",
+    "pending",
+    "processed",
+    "received",
+    "sent",
+    "delivered",
+    "shipped",
+    "dispatched",
+    "out for delivery",
+    "order placed",
+    "order confirmed",
+    "order number",
+    "invoice",
+    "receipt",
+    "bill",
+    "payment",
+    "paid",
+    "charged",
+    "debited",
+    "credited",
+    "refund",
+    "transfer",
+    "deposit",
+    "withdrawal",
+    "account",
+    "balance",
+    "statement",
+    "bank",
+    "transaction",
+    "reference",
+    "tracking",
+    "tracking number",
+    "courier",
+    "delivery",
+    "pickup",
+    "appointment",
+    "reminder",
+    "schedule",
+    "booking",
+    "reservation",
+    "ticket",
+    "pass",
+    "subscription active",
+    "subscription renewed",
+    "renewal",
+    "expiry",
+    "expired",
+    "due",
+    "overdue",
+    "installment",
+    "emi",
+    "loan",
+    "policy",
+    "claim",
+    "support ticket",
+    "service request",
+    "maintenance",
+    "scheduled maintenance",
+    "system update",
+    "account update",
+    "profile update",
+    "change password",
+    "reset password",
+    "two-factor",
+    "authentication",
+    "secure",
+    "authorized",
+    "unauthorized",
+    "login attempt",
+    "verification link",
+    "confirm email",
+    "activate account",
+    "activation",
+    "approved",
+    "rejected",
+    "processed successfully",
+    "transaction completed",
+    "purchase confirmation",
+    "booking confirmation",
+    "refund processed",
+    "payment successful",
+    "payment failed",
+    "delivery successful",
+    "pickup ready",
+    "service activated",
+    "service suspended",
+    "invoice due",
+    "balance low",
 }
+
 
 def classify_ham(message):
     msg_lower = message.lower()
@@ -170,6 +379,7 @@ def classify_ham(message):
     else:
         return "ham", 0.5
 
+
 def is_spam(message):
     cleaned = TransformText(message)
     X = vectorizer.transform([cleaned])
@@ -177,6 +387,7 @@ def is_spam(message):
     spam_index = list(model.classes_).index(1)
     spam_prob = float(prob[spam_index])
     return spam_prob > 0.7, spam_prob
+
 
 @app.route("/predict", methods=["POST"])
 @require_auth
@@ -191,7 +402,9 @@ def predict():
 
         is_spam_msg, spam_conf = is_spam(message)
         if is_spam_msg:
-            return jsonify({"is_spam": True, "confidence": spam_conf, "prediction": "spam"})
+            return jsonify(
+                {"is_spam": True, "confidence": spam_conf, "prediction": "spam"}
+            )
 
         category, conf = classify_ham(message)
         return jsonify({"is_spam": False, "confidence": conf, "prediction": category})
@@ -199,6 +412,7 @@ def predict():
     except Exception as e:
         logger.error(f"Error: {str(e)}")
         return jsonify({"error": "Internal server error"}), 500
+
 
 @app.route("/batch_predict", methods=["POST"])
 @require_auth
@@ -220,29 +434,35 @@ def batch_predict():
         for msg in messages:
             try:
                 if is_otp(msg):
-                    results.append({
-                        "message": msg[:100],
-                        "is_spam": False,
-                        "confidence": 1.0,
-                        "prediction": "otp"
-                    })
+                    results.append(
+                        {
+                            "message": msg[:100],
+                            "is_spam": False,
+                            "confidence": 1.0,
+                            "prediction": "otp",
+                        }
+                    )
                 else:
                     is_spam_msg, spam_conf = is_spam(msg)
                     if is_spam_msg:
-                        results.append({
-                            "message": msg[:100],
-                            "is_spam": True,
-                            "confidence": round(spam_conf, 3),
-                            "prediction": "spam"
-                        })
+                        results.append(
+                            {
+                                "message": msg[:100],
+                                "is_spam": True,
+                                "confidence": round(spam_conf, 3),
+                                "prediction": "spam",
+                            }
+                        )
                     else:
                         category, conf = classify_ham(msg)
-                        results.append({
-                            "message": msg[:100],
-                            "is_spam": False,
-                            "confidence": round(conf, 3),
-                            "prediction": category
-                        })
+                        results.append(
+                            {
+                                "message": msg[:100],
+                                "is_spam": False,
+                                "confidence": round(conf, 3),
+                                "prediction": category,
+                            }
+                        )
             except Exception as e:
                 results.append({"message": msg[:100], "error": str(e)})
 
@@ -252,11 +472,14 @@ def batch_predict():
         logger.error(f"Batch error: {str(e)}")
         return jsonify({"error": "Internal server error"}), 500
 
+
 @app.route("/health", methods=["GET"])
 def health():
     return jsonify({"status": "healthy"})
 
+
 if __name__ == "__main__":
     logger.info("Starting Spam Detection API with Waitress")
     from waitress import serve
+
     serve(app, host="0.0.0.0", port=5000)
