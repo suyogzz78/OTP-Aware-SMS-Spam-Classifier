@@ -174,8 +174,18 @@ app.post("/api/batchpredict", authenticateToken, async (req, res) => {
   }
 });
 
-const PORT = process.env.PORT || 3000;
-const server = app.listen(PORT, () => {
+const PORT = Number(process.env.PORT) || 3000;
+const server = app.listen(PORT, (error) => {
+  if (error) {
+    if (error.code === "EADDRINUSE") {
+      console.error(`Port ${PORT} is already in use. Stop the other process or set a different PORT.`);
+    } else {
+      console.error("Failed to start Node.js server:", error);
+    }
+
+    process.exit(1);
+  }
+
   console.log(` Node.js server running on port ${PORT}`);
   console.log(`📡 Python service URL: ${PYTHON_URL}`);
 });
