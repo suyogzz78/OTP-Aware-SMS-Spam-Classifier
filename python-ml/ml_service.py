@@ -107,36 +107,17 @@ vectorizer = joblib.load("vectorizer.pkl")
 model = joblib.load("model.pkl")
 
 OTP_PATTERNS = [
-    re.compile(
-        r"[^:]*:\s*[Yy]our\s+OTP\s+is\s+\d{4,8}\.\s*[Vv]alid\s+for\s+\d+\s+minutes?\s*\.\s*[Dd]o\s+not\s+share\s+this\s+code",
-        re.IGNORECASE,
-    ),
-    
-     re.compile(r'[^:]*:\s*[Ee]nter\s+\d{4,8}\s+to\s+proceed\s+with\s+[^.]*\.\s*OTP\s+valid\s+for\s+\d+\s+minutes?', re.IGNORECASE),
-    
-    # Template 3
+    re.compile(r'[^:]*:\s*OTP\s+\d{4,8}\s+requested\s+for\s+[^.]*\.\s*[Tt]his\s+code\s+will\s+expire\s+in\s+\d+\s+minutes?', re.IGNORECASE),
+    re.compile(r'[^:]*:\s*[Ee]nter\s+\d{4,8}\s+to\s+proceed\s+with\s+[^.]*\.\s*OTP\s+valid\s+for\s+\d+\s+minutes?', re.IGNORECASE),
     re.compile(r'[^:]*:\s*[Yy]our\s+secure\s+code\s+for\s+[^.]*\s+is\s+\d{4,8}\.\s*[Pp]lease\s+use\s+it\s+within\s+\d+\s+minutes?', re.IGNORECASE),
-    
-    # Template 4
     re.compile(r'[^:]*:\s*[Uu]se\s+verification\s+code\s+\d{4,8}\s+for\s+[^.]*\.\s*[Dd]o\s+not\s+share\s+this\s+code\s+with\s+anyone', re.IGNORECASE),
-    
-    # Template 5
     re.compile(r'[^:]*:\s*[Aa]uthentication\s+code\s+\d{4,8}\s+generated\s+for\s+[^.]*\.\s*[Ee]xpires\s+in\s+\d+\s+minutes?', re.IGNORECASE),
-    
-    # Template 6
     re.compile(r'[^:]*:\s*[Cc]onfirm\s+[^.]*\s+using\s+OTP\s+\d{4,8}\.\s*[Tt]his\s+code\s+remains\s+valid\s+for\s+\d+\s+minutes?', re.IGNORECASE),
-    
-    # Template 7
     re.compile(r'[^:]*:\s*[Yy]our\s+one-time\s+password\s+for\s+[^.]*\s+is\s+\d{4,8}\.\s*[Kk]eep\s+this\s+code\s+confidential', re.IGNORECASE),
-    
-    # Template 8
     re.compile(r'[^:]*:\s*[Uu]se\s+OTP\s+\d{4,8}\s+to\s+verify\s+[^.]*\.\s*[Vv]alid\s+for\s+\d+\s+minutes?\s+only', re.IGNORECASE),
-    
-    # Template 9
     re.compile(r'[^:]*:\s*[Ss]ecurity\s+code\s+\d{4,8}\s+issued\s+for\s+[^.]*\.\s*[Pp]lease\s+do\s+not\s+share\s+this\s+OTP', re.IGNORECASE),
-    
-    # Template 10
     re.compile(r'[^:]*:\s*[Yy]our\s+OTP\s+for\s+[^.]*\s+is\s+\d{4,8}\.\s*[Ii]f\s+you\s+did\s+not\s+request\s+this,\s+please\s+ignore\s+this\s+message', re.IGNORECASE),
+    re.compile(r'[^:]*:\s*[Yy]our\s+OTP\s+is\s+\d{4,8}\.\s*[Vv]alid\s+for\s+\d+\s+minutes?\s*\.\s*[Dd]o\s+not\s+share\s+this\s+code', re.IGNORECASE),
 ]
 
 
@@ -146,204 +127,88 @@ def is_otp(message):
             return True
     return False
 
-PROMO_KEYWORDS = {
-    "sale",
-    "discount",
-    "offer",
-    "deal",
-    "promo",
-    "promotion",
-    "buy now",
+
+SPAM_PATTERNS = [
+    "your account has been",
+    "click this link",
+    "go to this url",
+    "suspended",
+    "hacked",
+    "verify your account",
     "limited time",
-    "hurry",
-    "flash sale",
-    "clearance",
-    "exclusive",
-    "special",
-    "free",
-    "coupon",
-    "voucher",
-    "save",
-    "savings",
-    "cheapest",
-    "best price",
-    "lowest price",
-    "bargain",
-    "bonus",
-    "reward",
-    "gift",
-    "giveaway",
-    "win",
-    "prize",
-    "contest",
-    "lucky draw",
-    "jackpot",
-    "instant",
-    "today only",
-    "ending soon",
-    "last chance",
-    "final chance",
-    "don't miss",
-    "new arrival",
-    "launch",
-    "now available",
-    "premium",
-    "luxury",
-    "hot deal",
-    "trending",
-    "featured",
-    "recommended",
-    "special offer",
-    "seasonal sale",
-    "festive offer",
-    "mega sale",
-    "super sale",
-    "bundle",
-    "combo",
-    "buy one get one",
-    "cashback",
-    "free shipping",
-    "zero cost",
-    "affordable",
-    "value for money",
-    "deal of the day",
     "act now",
-    "order today",
-    "sign up",
-    "register now",
-    "join now",
-    "subscribe",
-    "upgrade",
-    "refer and earn",
-    "extra off",
-    "flat off",
-    "percentage off",
-    "10% off",
-    "20% off",
-    "30% off",
-    "instant discount",
-    "exclusive offer",
-    "member only",
-    "vip",
-    "limited stock",
-    "while stocks last",
-    "price drop",
-    "markdown",
-    "rebate",
-    "trial",
-    "sample",
-    "claim now",
-    "unlock",
-    "special pricing",
-    "weekend sale",
-    "summer sale",
-    "winter sale",
+    "urgent action required",
+]
+
+SUSPICIOUS_DOMAINS = [
+    "connectips.com",
+    "connectips.app",
+    "bit.ly",
+    "tinyurl.com",
+    "free-",
+    "-offer",
+    "-win",
+]
+
+
+def is_rule_based_spam(message):
+    msg_lower = message.lower()
+
+    has_spam_pattern = any(pattern in msg_lower for pattern in SPAM_PATTERNS)
+    has_suspicious_url = any(domain in msg_lower for domain in SUSPICIOUS_DOMAINS)
+    has_url = "http" in msg_lower or "www." in msg_lower
+    has_urgency = "hacked" in msg_lower or "suspended" in msg_lower
+
+    if has_url and has_urgency:
+        return True
+    if has_spam_pattern and has_suspicious_url:
+        return True
+
+    return False
+
+
+PROMO_KEYWORDS = {
+    "sale", "discount", "offer", "deal", "promo", "promotion", "buy now",
+    "limited time", "hurry", "flash sale", "clearance", "exclusive",
+    "special", "free", "coupon", "voucher", "save", "savings", "cheapest",
+    "best price", "lowest price", "bargain", "bonus", "reward", "gift",
+    "giveaway", "win", "prize", "contest", "lucky draw", "jackpot",
+    "instant", "today only", "ending soon", "last chance", "final chance",
+    "don't miss", "new arrival", "launch", "now available", "premium",
+    "luxury", "hot deal", "trending", "featured", "recommended",
+    "special offer", "seasonal sale", "festive offer", "mega sale",
+    "super sale", "bundle", "combo", "buy one get one", "cashback",
+    "free shipping", "zero cost", "affordable", "value for money",
+    "deal of the day", "act now", "order today", "sign up", "register now",
+    "join now", "subscribe", "upgrade", "refer and earn", "extra off",
+    "flat off", "percentage off", "10% off", "20% off", "30% off",
+    "instant discount", "exclusive offer", "member only", "vip",
+    "limited stock", "while stocks last", "price drop", "markdown", "rebate",
+    "trial", "sample", "claim now", "unlock", "special pricing",
+    "weekend sale", "summer sale", "winter sale",
 }
 
 TRANS_KEYWORDS = {
-    "otp",
-    "verification",
-    "verify",
-    "code",
-    "password",
-    "login",
-    "sign in",
-    "security",
-    "alert",
-    "notice",
-    "update",
-    "confirmation",
-    "confirmed",
-    "successful",
-    "success",
-    "failed",
-    "pending",
-    "processed",
-    "received",
-    "sent",
-    "delivered",
-    "shipped",
-    "dispatched",
-    "out for delivery",
-    "order placed",
-    "order confirmed",
-    "order number",
-    "invoice",
-    "receipt",
-    "bill",
-    "payment",
-    "paid",
-    "charged",
-    "debited",
-    "credited",
-    "refund",
-    "transfer",
-    "deposit",
-    "withdrawal",
-    "account",
-    "balance",
-    "statement",
-    "bank",
-    "transaction",
-    "reference",
-    "tracking",
-    "tracking number",
-    "courier",
-    "delivery",
-    "pickup",
-    "appointment",
-    "reminder",
-    "schedule",
-    "booking",
-    "reservation",
-    "ticket",
-    "pass",
-    "subscription active",
-    "subscription renewed",
-    "renewal",
-    "expiry",
-    "expired",
-    "due",
-    "overdue",
-    "installment",
-    "emi",
-    "loan",
-    "policy",
-    "claim",
-    "support ticket",
-    "service request",
-    "maintenance",
-    "scheduled maintenance",
-    "system update",
-    "account update",
-    "profile update",
-    "change password",
-    "reset password",
-    "two-factor",
-    "authentication",
-    "secure",
-    "authorized",
-    "unauthorized",
-    "login attempt",
-    "verification link",
-    "confirm email",
-    "activate account",
-    "activation",
-    "approved",
-    "rejected",
-    "processed successfully",
-    "transaction completed",
-    "purchase confirmation",
-    "booking confirmation",
-    "refund processed",
-    "payment successful",
-    "payment failed",
-    "delivery successful",
-    "pickup ready",
-    "service activated",
-    "service suspended",
-    "invoice due",
-    "balance low",
+    "otp", "verification", "verify", "code", "password", "login", "sign in",
+    "security", "alert", "confirmation", "confirmed", "successful", "success",
+    "failed", "pending", "processed", "received", "sent", "delivered", "shipped",
+    "dispatched", "out for delivery", "order placed", "order confirmed", "order number",
+    "invoice", "receipt", "bill", "payment", "paid", "charged", "debited", "credited",
+    "refund", "transfer", "deposit", "withdrawal", "account", "balance", "statement",
+    "bank", "transaction", "reference", "tracking", "tracking number", "courier",
+    "delivery", "pickup", "appointment", "reminder", "schedule", "booking",
+    "reservation", "ticket", "pass", "subscription active", "subscription renewed",
+    "renewal", "expiry", "expired", "due", "overdue", "installment", "emi", "loan",
+    "policy", "claim", "support ticket", "service request", "maintenance",
+    "scheduled maintenance", "system update", "account update", "profile update",
+    "change password", "reset password", "two-factor", "authentication", "secure",
+    "authorized", "unauthorized", "login attempt", "verification link",
+    "confirm email", "activate account", "activation", "approved", "rejected",
+    "processed successfully", "transaction completed", "purchase confirmation",
+    "booking confirmation", "refund processed", "payment successful", "payment failed",
+    "delivery successful", "pickup ready", "service activated", "service suspended",
+    "invoice due", "balance low"
+    # REMOVED: "notice", "update", "alert" - these were too generic
 }
 
 
@@ -386,7 +251,7 @@ def is_spam(message):
     prob = model.predict_proba(X)[0]
     spam_index = list(model.classes_).index(1)
     spam_prob = float(prob[spam_index])
-    return spam_prob > 0.7, spam_prob
+    return spam_prob > 0.6, spam_prob
 
 
 @app.route("/predict", methods=["POST"])
@@ -399,6 +264,11 @@ def predict():
 
         if is_otp(message):
             return jsonify({"is_spam": False, "confidence": 1.0, "prediction": "otp"})
+
+        if is_rule_based_spam(message):
+            return jsonify(
+                {"is_spam": True, "confidence": 1.0, "prediction": "spam"}
+            )
 
         is_spam_msg, spam_conf = is_spam(message)
         if is_spam_msg:
@@ -440,6 +310,15 @@ def batch_predict():
                             "is_spam": False,
                             "confidence": 1.0,
                             "prediction": "otp",
+                        }
+                    )
+                elif is_rule_based_spam(msg):
+                    results.append(
+                        {
+                            "message": msg[:100],
+                            "is_spam": True,
+                            "confidence": 1.0,
+                            "prediction": "spam",
                         }
                     )
                 else:
