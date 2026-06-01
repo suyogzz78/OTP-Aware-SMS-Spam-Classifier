@@ -56,7 +56,7 @@ app.post("/api/login", async (req, res) => {
 
     const getrefresh = await redis.get(`refresh:${refreshToken}`);
 
-    console.log(`what is refresh value: ${getrefresh}`)
+    console.log(`what is refresh value: ${getrefresh}`);
 
     res.json({
       success: true,
@@ -201,10 +201,18 @@ app.post("/api/checkspam", authenticateToken, async (req, res) => {
     });
   } catch (error) {
     console.error("Error:", error.message);
-    res.status(500).json({
+    console.error("Error response status:", error.response?.status);
+    console.error("Error response data:", error.response?.data);
+    console.error("Error config:", {
+      url: error.config?.url,
+      method: error.config?.method,
+      headers: error.config?.headers,
+    });
+    res.status(error.response?.status || 500).json({
       success: false,
       error: "Failed to check message",
       details: error.message,
+      pythonStatus: error.response?.status,
     });
   }
 });
@@ -235,7 +243,13 @@ app.post("/api/batchpredict", authenticateToken, async (req, res) => {
 
     return res.json(response.data);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error("Batch predict error:", error.message);
+    console.error("Error response status:", error.response?.status);
+    console.error("Error response data:", error.response?.data);
+    res.status(error.response?.status || 500).json({ 
+      error: error.message,
+      pythonStatus: error.response?.status 
+    });
   }
 });
 app.delete("/api/admin/remove-user", authenticateToken, async (req, res) => {
