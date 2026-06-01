@@ -54,6 +54,10 @@ app.post("/api/login", async (req, res) => {
       username,
     );
 
+    const getrefresh = await redis.get(`refresh:${refreshToken}`);
+
+    console.log(`what is refresh value: ${getrefresh}`)
+
     res.json({
       success: true,
       accessToken: accessToken,
