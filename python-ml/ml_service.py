@@ -130,6 +130,7 @@ def is_otp(message):
 
 SPAM_PATTERNS = [
     "your account has been",
+    "surendra",
     "click this link",
     "go to this url",
     "suspended",
