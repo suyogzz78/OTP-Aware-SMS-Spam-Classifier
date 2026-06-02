@@ -217,7 +217,7 @@ app.post("/api/checkspam", authenticateToken, contentFilterMiddleware, async (re
   }
 });
 
-app.post("/api/batchpredict", authenticateToken, async (req, res) => {
+app.post("/api/batchpredict", authenticateToken,contentFilterMiddleware, async (req, res) => {
   try {
     const { messages } = req.body;
 
