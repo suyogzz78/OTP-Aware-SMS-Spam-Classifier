@@ -13,6 +13,7 @@ import {
 import authenticateToken from "./middleware/auth.js";
 import config from "./config/app.js";
 import redis from "./config/redis.js";
+import {contentFilterMiddleware} from "./middleware/contentFiltermiddleware.js";
 
 const app = express();
 app.use(cors());
@@ -146,7 +147,7 @@ app.post("/api/refresh", async (req, res) => {
   }
 });
 
-app.post("/api/checkspam", authenticateToken, async (req, res) => {
+app.post("/api/checkspam", authenticateToken, contentFilterMiddleware, async (req, res) => {
   try {
     const { message } = req.body;
 
@@ -166,10 +167,7 @@ app.post("/api/checkspam", authenticateToken, async (req, res) => {
       return res.json({
         success: true,
         category: "otp",
-        is_ham:true,
-        category: "otp",
-        message: message,
-        action: "accept",
+        is_spam:false,
         confidence: result.confidence,
       });
     }
@@ -177,11 +175,7 @@ app.post("/api/checkspam", authenticateToken, async (req, res) => {
     if (result.category === "spam") {
       return res.json({
         success: true,
-        category: "spam",
         is_spam: true,
-        action:"review",
-        message: message,
-
         confidence: result.confidence,
       });
     }
@@ -201,9 +195,7 @@ app.post("/api/checkspam", authenticateToken, async (req, res) => {
 
       success: true,
       category:result.category,
-      is_ham:true,
-      message: message,
-      action: "accept",
+      is_spam:false,
       confidence: result.confidence,
 
     });
