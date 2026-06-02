@@ -162,42 +162,50 @@ app.post("/api/checkspam", authenticateToken, async (req, res) => {
     );
     const result = response.data;
 
-    if (result.prediction === "otp") {
+    if (result.category === "otp") {
       return res.json({
         success: true,
         category: "otp",
-        is_otp: true,
-        is_spam: false,
+        is_ham:true,
+        category: "otp",
         message: message,
-        action: "verify_otp",
+        action: "accept",
         confidence: result.confidence,
       });
     }
 
-    if (result.prediction === "spam") {
+    if (result.category === "spam") {
       return res.json({
         success: true,
         category: "spam",
-        is_otp: false,
         is_spam: true,
+        action:"review",
         message: message,
-        action: "block",
+
         confidence: result.confidence,
       });
     }
 
     return res.json({
+      // success: true,
+      // category: result.category,
+      // is_otp: false,
+      // is_spam: false,
+      // confidence: result.confidence,
+      // message: message,
+      // action: "allow",
+      // notify_user: result.category === "transactional",
+      // is_promotional: result.category === "promotional",
+      // is_transactional: result.category === "transactional",
+      // is_ham: result.category === "ham",
+
       success: true,
-      category: result.prediction,
-      is_otp: false,
-      is_spam: false,
-      confidence: result.confidence,
+      category:result.category,
+      is_ham:true,
       message: message,
-      action: "allow",
-      notify_user: result.prediction === "transactional",
-      is_promotional: result.prediction === "promotional",
-      is_transactional: result.prediction === "transactional",
-      is_ham: result.prediction === "ham",
+      action: "accept",
+      confidence: result.confidence,
+
     });
   } catch (error) {
     console.error("Error:", error.message);
