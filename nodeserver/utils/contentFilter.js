@@ -242,7 +242,7 @@ class AhoCorasick {
  */
 const EXACT_BLOCKLIST = [
   // English profanity — full forms (leet already collapsed by normalise())
-  "fuck", "fucker", "fucking", "motherfucker", "shit", "shitty",
+  "fucker", "fucking", "motherfucker", "shit", "shitty",
   "bitch", "bitches", "asshole", "ass", "cunt", "prick", "dick",
   "cock", "pussy", "whore", "slut", "bastard", "douchebag", "dumbass",
   "nigger", "faggot", "jackass", "dipshit", "horseshit", "bullshit", "chickenshit",
@@ -270,7 +270,7 @@ const EXACT_BLOCKLIST = [
   "bllnds", "rshle", "dckd", "dckwd", "dckfc",
 
   // Romanised Nepali/Hindi
-  "madarchod", "benchod", "bhenchod", "chutiya", "lund", "loda",
+  "madarchod", "benchod", "bhenchod","behenchod", "chutiya", "lund", "loda",
   "gandu", "randi", "harami", "haramzada", "bhosadike", "chod",
   "kutte", "kutti", "muji", "boksi", "sala", "sali", "kamina", "kamini",
   "lafanga", "pagal", "bhosdike", "bhosdiwale", "bhosdika", "bhosdiki",
