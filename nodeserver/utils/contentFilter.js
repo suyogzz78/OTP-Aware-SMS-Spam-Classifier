@@ -296,6 +296,8 @@ const EXACT_BLOCKLIST = [
   "puti", "putiko", "raandiko", "randibaazi",
   "jhata", "jhatako", "jhataki", "phutti",
   "chikne", "chikni", "chikna",
+  "machikne", "machikni", "machikna",  // ma (I) + chikne/chikni/chikna
+  "tachikne", "tachikni", "tachikna",  // ta (you) + chikne/chikni/chikna
   "lure", "lurey", "lureko",
   "tharke", "tharki", "tharkipana",
   "bhanda", "bhandako", "bhandaki",
@@ -304,9 +306,69 @@ const EXACT_BLOCKLIST = [
   "nalayakko", "nikammako",
   "dhoti", "dhotiko", "pahaade", "madhise",
   "bahun", "chhetri", "dalit-gaali",
+  
+  // Additional Nepali curse words
+  "gutke", "khancha", "mundre", "murkha", "budho", "budhi",
+  "jhappe", "khotey", "dullo", "dhirr", "jharre", "gangaure",
+  "putali", "sutine", "khattam", "mandale", "lathe", "ghora",
+  "neta", "netni", "netaki", "bhakshak", "jhakri",
+  "chadai", "chainya", "chalaak", "chalbaaz",
+  "beshya", "behari", "parbata",
+  "tero", "mero", "teromaa", "meromaa",
+  "gajale", "gajalie", "gajab", "dumre", "dumri", "phanke",
+  "bhangera", "bhangari", "nakkal", "nakkale",
+  "chatpat", "chapat", "jharri", "jharey",
+  "lukka", "lukkei", "lukkela", "bhaita", "bhaithe",
+  "gajley", "gajli", "charke", "charki", "chalchi",
+  "jhatte", "jhatne", "jhattale", "dumalo", "dumali",
+  "jethale", "jethali", "bangale", "bangali",
+  "ghanele", "ghaneli", "nangale", "nangali",
+  "bukke", "bukkai", "thikle", "thikli",
+  "thatke", "thatki", "thakle", "thakli",
+  "chhabale", "chhabali", "lhaske", "lhaski",
+  "janjhire", "janjhiri", "charambale", "challi",
+  "napunsak", "chakka", "khusra", "khusari",
+  
+  // More Nepali curse words (mampakha, etc.)
+  "mampakha", "mampakhi", "mampukha", "mampukhi",
+  "malini", "malina", "malinee",
+  "jhakri", "jhakre", "jhakru",
+  "bhundre", "bhundri", "bhundro",
+  "khaite", "khaitee", "khaiti",
+  "chikni", "chikne", "chikne",
+  "bhenai", "bhenaai", "bheniwala",
+  "talai", "talaina", "talakhe",
+  "putali", "putale", "putale",
+  "suntali", "suntale", "suntalee",
+  "sundri", "sundre", "sundra",
+  "dulahi", "dulaha", "dulahe",
+  "charke", "charki", "charku",
+  "jhatre", "jhatri", "jhatru",
+  "palte", "palti", "paltu",
+  "halte", "halti", "haltu",
+  "galte", "galti", "galtu",
+  "ralte", "ralti", "raltu",
+  "walte", "walti", "waltu",
+  "salte", "salti", "saltu",
+  "talte", "talti", "taltu",
 
   // Common scam triggers
   "ponzi", "pyramid",
+  
+  // Romanised Nepali threat words
+  "mardinxu", "mardinu", "marchu", "marxu","maridinxu",
+  "katdinxu", "katnu", "katchu", "katidinxu","pitxu", "pitnu", "pitchu", "pitaidinxu",
+  "marainxu", "maranu", "marachu", "maraidinxu",
+  
+  "jalainxu", "jalnu", "jalauxu", "jalaidinxu",
+  "handinxu", "hannu", "hanchu", "hanaidinxu",
+  "sukinxu", "suknu", "sukchu", "sukaidinxu",
+  "tephraunu", "tephrnu", "tephaxu",
+  "dholnxu", "dholnu", "dholchu", "dholaidinxu",
+  "pisinxu", "pisnu", "pischu", "pisidinxu",
+  "chhorunxu", "chhornu", "chhorchu",
+  "pukinxu", "puknu", "pukchu", "pukaidinxu",
+  "phasinxu", "phasnu", "phaschu",
 ];
 
 /** Build the trie once at module initialisation. */
@@ -454,6 +516,30 @@ const RULES = [
       /\bth[a@]+rk[i]+\b/i,
       /\bl[u]+r[e]+y?\b/i,
       /\bch[i]+kn[e]+\b/i,
+      
+      // Additional Nepali curse words with character substitution
+      /m[a@]+mp[au]+kh[a@]+/i,       // mampakha (unfaithful woman)
+      /m[a@]+l[i]+n[a@i]+/i,         // malini/malina (defiled/polluted)
+      /jh[a@]+kr[i]+/i,              // jhakri (slovenly)
+      /bh[u]+nd[r]+[e@]+/i,          // bhundre (contaminated)
+      /\bkh[a@]+it[e@]+\b/i,         // khaite (disgusting)
+      /ch[i]+kn[e@]+/i,              // chikne (greasy/dirty) - matches machikne, bhichikne, etc
+      /\bbh[e]+n[a@]+[i]+\b/i,       // bhenai (sister-based curse)
+      /put[a@]+l[i]+/i,              // putali (doll - insult)
+      /sunt[a@]+l[i]+/i,             // suntali (yellow/defiled)
+      /sund[r]+[i@]+/i,              // sundri (beautiful - used sarcastically)
+      /dul[a@]+h[i@]+/i,             // dulahi (bride - insult)
+      /ch[a@]+r[k]+[e@]+/i,          // charke (crooked)
+      /jh[a@]+tr[e@]+/i,             // jhatre (dirty)
+      /p[a@]+lt[e@]+/i,              // palte (turns - used as curse)
+      /h[a@]+lt[e@]+/i,              // halte (moves - used as curse)
+      /g[a@]+lt[e@]+/i,              // galte (wrong - used as curse)
+      /r[a@]+lt[e@]+/i,              // ralte (sticks)
+      /w[a@]+lt[e@]+/i,              // walte (turns)
+      /s[a@]+lt[e@]+/i,              // salte (salts)
+      /t[a@]+lt[e@]+/i,              // talte (palms)
+      /\br[a@]+nd[i]+[\W_]*(k[o0]+|w[a@]+l[i]?|b[a@]+z[i]+)\b/i,  // randi + variants
+      /\bm[u]+j[i]+[\W_]*(k[o0]+|w[a@]+l[i]?|b[a@]+z[i]+)\b/i,    // muji + variants
       /मादरचोद|मदरचोद|माचिक्ने/,
       /रण्डी|रंडी|रन्डी|छिनाल/,
       /हरामी|हरामजादा/,
@@ -498,12 +584,58 @@ const RULES = [
       /पुटी(को)?|झट्टा(को)?/,
       /रण्डीबाजी|लण्डबाज/,
       /थर्की|भण्डा(को)?/,
+      /मम्पक्ख|मम्पखा|मम्पुक्ख|मम्पुखा/,
+      /माळिनी|माळिना|माळिनी/,
+      /झाक्री|झाक्रे|झाक्रु/,
+      /भुन्द्रे|भुन्द्री|भुन्द्रो/,
+      /खैते|खैटी|खैती/,
+      /चिक्नी|चिक्ने|चिक्न/,
+      /भेनै|भेनाई|भेनीवाल/,
+      /तलै|तलैना|तलाखे/,
+      /पुताली|पुताले|पुताल/,
+      /सुन्तली|सुन्तले|सुन्तलीस/,
+      /सुन्द्री|सुन्द्रे|सुन्द्र/,
+      /दुलाही|दुलाह|दुलाहे/,
+      /चार्के|चार्की|चार्कु/,
+      /झात्रे|झात्री|झात्रु/,
+      /पाल्ते|पाल्ती|पाल्तु/,
+      /हाल्ते|हाल्ती|हाल्तु/,
+      /गाल्ते|गाल्ती|गाल्तु/,
+      /राल्ते|राल्ती|राल्तु/,
+      /वाल्ते|वाल्ती|वाल्तु/,
+      /साल्ते|साल्ती|साल्तु/,
+      /ताल्ते|ताल्ती|ताल्तु/,
       /धोती(को)?|पहाडे|मधिसे/,
       /छिनाल(को|ले)?|जारी(को)?/,
       /हलुवा|पाजी|ठग|ठगी/,
       /बदमास|बदमासी|लुच्चा|लुच्ची/,
       /लम्पट|लम्पटी|चरित्रहीन/,
       /कुलटा|वेश्या|देहव्यापारी/,
+      
+      // Additional Nepali Devanagari curse words
+      /गुत्के|खाँच(a)?|मुन्द्रे|मूर्ख/,
+      /बुढो|बुढी|झप्पे|खोटे/,
+      /डुल्लो|धिर्र|झर्रे|गङ्गौरे/,
+      /पुटाली|सुटिने|खत्तम|मान्डाले/,
+      /लाथे|घोरा|नेता|नेटनी/,
+      /नेटाकी|भक्षक|झाकृ|छडाई/,
+      /छैन्य|चलाक|चलबाज|बेश्या/,
+      /बेहारी|पर्वत|गजाले|गजाली/,
+      /गजब|डुम्रे|डुम्री|फङ्के/,
+      /भङ्गेरा|भङ्गेरी|नक्कल|नक्काले/,
+      /चत्पट|चपात|झर्री|झ्रेय/,
+      /लुक्का|लुक्केई|लुक्केला|भैत|भैथे/,
+      /गजले|गजली|चर्के|चर्की/,
+      /चाल्ची|झत्ते|झत्ने|झत्तले/,
+      /डुमाल|डुमाली|जेठाले|जेठाली/,
+      /बङ्गाले|बङ्गाली|घनेले|घनेली/,
+      /नङ्गाले|नङ्गाली|बुक्के|बुक्काई/,
+      /थिक्ले|थिक्ली|थत्के|थत्की/,
+      /थाक्ले|थाक्ली|छ्हबाले|छ्हबाली/,
+      /ल्हास्के|ल्हास्की|जञ्झिरे|जञ्झिरी/,
+      /चरम्बाले|चल्ली|नपुंसक|खुसरा/,
+      /खुसरी|तेरो|मेरो|तेरोमा/,
+      /मेरोमा|गल्या(को|ले)?|लञ्चे/,
     ],
   },
 
@@ -568,6 +700,32 @@ const RULES = [
       /नाङ्गो\s*(फोटो|भिडियो)\s*(भाइरल|लिक)/,
       /ठेगाना\s*(थाहा\s*छ|पत्ता\s*लगाउँछु)/,
       /घर\s*(जलाउँछु|जलाइदिन्छु)/,
+      
+      // Romanised Nepali threat words (mardinxu, katdinxu, marxu, katxu, etc.)
+      /\bmar(d|x)?u\b/i,
+      /\bmar(ch|d|x)?in[xu]\b/i,
+      /\bmar[a@]+\b/i,
+      /\bkat(d|x)?u\b/i,
+      /\bkat(ch|d|x)?in[xu]\b/i,
+      /\bjal(a|ai)?[dx]?in[xu]\b/i,
+      /\bjala?u\b/i,
+      /\bhand(i|d)?[nx]?u\b/i,
+      /\bsuk(d|x)?u\b/i,
+      /\bsuk(ch|d|x)?in[xu]\b/i,
+      /\btephr[a@]+nu\b/i,
+      /\bdhol(d|x)?u\b/i,
+      /\bdhol(ch|d|x)?in[xu]\b/i,
+      /\bpis(d|x)?u\b/i,
+      /\bpis(ch|d|x)?in[xu]\b/i,
+      /\bchhornu\b/i,
+      /\bpuk(d|x)?u\b/i,
+      /\bpuk(ch|d|x)?in[xu]\b/i,
+      /\bphas(d|x)?u\b/i,
+      /\bphas(ch|d|x)?in[xu]\b/i,
+      /\bdhark(d|x)?u\b/i,
+      /\bdhark(ch|d|x)?in[xu]\b/i,
+      /\bpas(d|x)?u\b/i,
+      /\bpas(ch|d|x)?in[xu]\b/i,
     ],
   },
   {
@@ -752,7 +910,7 @@ const RULES = [
       /\b(act\s+now|limited\s+time\s+(offer|deal)|offer\s+expires|don'?t\s+miss\s+out)\b/i,
       /\b(click\s+(here|now|below|this\s+link)\s+(to\s+)?(claim|get|access|download|buy|sign\s+up))\b/i,
       /\b(you\s+have\s+been\s+(selected|chosen|picked)\s+(as\s+a\s+)?winner)\b/i,
-      /\b(congratulations?\s+(you('ve|\s+have)\s+won|you\s+are\s+(a\s+)?(winner|lucky)))\b/i,
+      // /\b(congratulations?\s+(you('ve|\s+have)\s+won|you\s+are\s+(a\s+)?(winner|lucky)))\b/i,
       /\b(this\s+is\s+not\s+(a\s+)?scam|i\s+(swear|promise)\s+it('s|\s+is)\s+(real|legit|genuine))\b/i,
       /\b(send\s+this\s+to\s+(all|every|your)\s+(contacts|friends|group)s?\s+(for\s+(good\s+luck|blessings?|a\s+miracle)))\b/i,
       /\b(forward\s+to\s+\d+\s+(friends|people|contacts)\s+(within|in)\s+\d+\s+(minutes?|hours?))\b/i,
@@ -1133,7 +1291,20 @@ function recordAndCheckSpam(senderId, content) {
  * False positives are acceptable (we just skip the bail-out);
  * false negatives mean we miss a hit — so be conservative.
  */
-const PRESCREEN_CHARS = new Set("fscbdpwq!@$|0134567890");
+const PRESCREEN_CHARS = new Set("fscbdpwqmx!@$|0134567890");
+
+/**
+ * Allowlist: legitimate words that shouldn't be flagged as profanity.
+ * Checks normalized form to catch variants like "padhauxu", "padhaunxu", etc.
+ */
+const ALLOWLIST_WORDS = [
+  "padha",  // teach (padhauxu = I will teach you)
+  "siksh", "sikhau",  // education/teach
+  "kaam",  // work
+  "garna",  // do/make
+];
+
+const ALLOWLIST_TRIE = new AhoCorasick(ALLOWLIST_WORDS);
 
 function needsDeepScan(text) {
   if (text.length > 500) return true;  // long messages always scan
@@ -1178,6 +1349,16 @@ export function checkContent(content) {
   const normWord = normaliseWords(content);
   const normTrie = normaliseForTrie(content);
 
+  // ── Check allowlist early (legitimate words that shouldn't be flagged) ──
+  const allowlistHits = ALLOWLIST_TRIE.search(normTrie);
+  if (allowlistHits.length > 0) {
+    console.log("[contentFilter] allowlist match", {
+      words: allowlistHits.map(h => h.word),
+      decision: "PASS",
+    });
+    return _pass();  // Skip further profanity scanning
+  }
+
   const triggers = [];
   let riskScore = 0;
   let topRule = null;
@@ -1205,13 +1386,27 @@ export function checkContent(content) {
 
   // ── Trie scan (Aho-Corasick) with word boundary checking ────────────────
   const allTrieHits = BLOCKLIST_TRIE.search(normTrie);
-  // Filter to only whole-word matches (not substrings like "ass" in "class")
+  // Filter to only whole-word matches, BUT allow Nepali/Hindi profanity even if prefixed
+  // (e.g., "machikni" should match "chikni" even though "c" is preceded by "ma")
+  const triePrefixedNepaliWords = new Set([
+    "chikne", "chikni", "chikna",
+    "malini", "malina", "mampakha", "bhundre", "khaite", "bhenai",
+    "putali", "suntali", "sundri", "dulahi", "charke", "jhatre",
+    "palte", "halte", "galte", "ralte", "walte", "salte", "talte",
+  ]);
+  
   const trieHits = allTrieHits.filter(hit => {
     const startIdx = hit.index;
     const endIdx = hit.index + hit.word.length;
     const isStartBoundary = startIdx === 0 || /\s/.test(normTrie[startIdx - 1]);
     const isEndBoundary = endIdx === normTrie.length || /\s/.test(normTrie[endIdx]);
-    return isStartBoundary && isEndBoundary;
+    
+    // Allow Nepali/Hindi prefixed words (ma-, ta-, u-, etc.) without boundaries
+    if (triePrefixedNepaliWords.has(hit.word)) {
+      return isEndBoundary;  // Only check end boundary, not start
+    }
+    
+    return isStartBoundary && isEndBoundary;  // For other words, enforce both boundaries
   });
   if (trieHits.length > 0) {
     // Each trie hit contributes to the score; multiple hits stack (capped at 1)
