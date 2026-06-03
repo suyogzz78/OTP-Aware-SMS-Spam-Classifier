@@ -13,6 +13,7 @@ import {
 import authenticateToken from "./middleware/auth.js";
 import config from "./config/app.js";
 import redis from "./config/redis.js";
+import {contentFilterMiddleware} from "./middleware/contentFiltermiddleware.js";
 
 const app = express();
 app.use(cors());
@@ -146,7 +147,7 @@ app.post("/api/refresh", async (req, res) => {
   }
 });
 
-app.post("/api/checkspam", authenticateToken, async (req, res) => {
+app.post("/api/checkspam", authenticateToken, contentFilterMiddleware, async (req, res) => {
   try {
     const { message } = req.body;
 
@@ -162,42 +163,41 @@ app.post("/api/checkspam", authenticateToken, async (req, res) => {
     );
     const result = response.data;
 
-    if (result.prediction === "otp") {
+    if (result.category === "otp") {
       return res.json({
         success: true,
         category: "otp",
-        is_otp: true,
-        is_spam: false,
-        message: message,
-        action: "verify_otp",
+        is_spam:false,
         confidence: result.confidence,
       });
     }
 
-    if (result.prediction === "spam") {
+    if (result.category === "spam") {
       return res.json({
         success: true,
-        category: "spam",
-        is_otp: false,
         is_spam: true,
-        message: message,
-        action: "block",
         confidence: result.confidence,
       });
     }
 
     return res.json({
+      // success: true,
+      // category: result.category,
+      // is_otp: false,
+      // is_spam: false,
+      // confidence: result.confidence,
+      // message: message,
+      // action: "allow",
+      // notify_user: result.category === "transactional",
+      // is_promotional: result.category === "promotional",
+      // is_transactional: result.category === "transactional",
+      // is_ham: result.category === "ham",
+
       success: true,
-      category: result.prediction,
-      is_otp: false,
-      is_spam: false,
+      category:result.category,
+      is_spam:false,
       confidence: result.confidence,
-      message: message,
-      action: "allow",
-      notify_user: result.prediction === "transactional",
-      is_promotional: result.prediction === "promotional",
-      is_transactional: result.prediction === "transactional",
-      is_ham: result.prediction === "ham",
+
     });
   } catch (error) {
     console.error("Error:", error.message);
@@ -217,7 +217,7 @@ app.post("/api/checkspam", authenticateToken, async (req, res) => {
   }
 });
 
-app.post("/api/batchpredict", authenticateToken, async (req, res) => {
+app.post("/api/batchpredict", authenticateToken,contentFilterMiddleware, async (req, res) => {
   try {
     const { messages } = req.body;
 

@@ -130,6 +130,7 @@ def is_otp(message):
 
 SPAM_PATTERNS = [
     "your account has been",
+    "surendra",
     "click this link",
     "go to this url",
     "suspended",
@@ -263,21 +264,21 @@ def predict():
             return jsonify({"error": "No message provided"}), 400
 
         if is_otp(message):
-            return jsonify({"is_spam": False, "confidence": 1.0, "prediction": "otp"})
+            return jsonify({"is_spam": False, "confidence": 1.0, "category": "otp"})
 
         if is_rule_based_spam(message):
             return jsonify(
-                {"is_spam": True, "confidence": 1.0, "prediction": "spam"}
+                {"is_spam": True, "confidence": 1.0, "category": "spam"}
             )
 
         is_spam_msg, spam_conf = is_spam(message)
         if is_spam_msg:
             return jsonify(
-                {"is_spam": True, "confidence": spam_conf, "prediction": "spam"}
+                {"is_spam": True, "confidence": spam_conf, "category": "spam"}
             )
 
         category, conf = classify_ham(message)
-        return jsonify({"is_spam": False, "confidence": conf, "prediction": category})
+        return jsonify({"is_spam": False, "confidence": conf, "category": category})
 
     except Exception as e:
         logger.error(f"Error: {str(e)}")
@@ -309,7 +310,7 @@ def batch_predict():
                             "message": msg[:100],
                             "is_spam": False,
                             "confidence": 1.0,
-                            "prediction": "otp",
+                            "category": "otp",
                         }
                     )
                 elif is_rule_based_spam(msg):
@@ -318,7 +319,7 @@ def batch_predict():
                             "message": msg[:100],
                             "is_spam": True,
                             "confidence": 1.0,
-                            "prediction": "spam",
+                            "category": "spam",
                         }
                     )
                 else:
@@ -329,7 +330,7 @@ def batch_predict():
                                 "message": msg[:100],
                                 "is_spam": True,
                                 "confidence": round(spam_conf, 3),
-                                "prediction": "spam",
+                                "category": "spam",
                             }
                         )
                     else:
@@ -339,7 +340,7 @@ def batch_predict():
                                 "message": msg[:100],
                                 "is_spam": False,
                                 "confidence": round(conf, 3),
-                                "prediction": category,
+                                "category": category,
                             }
                         )
             except Exception as e:
