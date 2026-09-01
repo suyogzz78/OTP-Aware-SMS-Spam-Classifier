@@ -1,5 +1,5 @@
 import { checkContent } from "../utils/contentFilter.js";
-import { aiModerate } from "../utils/aiModeration.js";
+import { aiModerate } from "../utils/geminiModerator.js";
 
 export const contentFilterMiddleware = async (req, res, next) => {
   try {
